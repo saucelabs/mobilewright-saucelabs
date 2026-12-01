@@ -1,6 +1,6 @@
 {
   "name": "@saucelabs/mobilewright-driver",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Sauce Labs driver for Mobilewright",
   "keywords": [
     "mobilewright",
