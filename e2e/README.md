@@ -35,7 +35,7 @@ published version from `package.json`. CI does the same with a packed tarball: `
 requires an older Mobilewright than the suite).
 
 The linked driver resolves its own dependencies (`@mobilewright/protocol`, …) from the repository root, not
-from the suite. That's fine while both use the same version (0.0.67). With different versions, error classes
+from the suite. That's fine while both use the same version. With different versions, error classes
 the device pool checks with `instanceof` (`NoDeviceAvailableError`) wouldn't match. For a setup that behaves
 exactly like a published package, install a packed tarball instead:
 
