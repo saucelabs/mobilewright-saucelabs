@@ -47,11 +47,11 @@
     "ws": "^8.23.0"
   },
   "peerDependencies": {
-    "@mobilewright/protocol": "1.0.0",
-    "mobilewright": "1.0.0"
+    "@mobilewright/protocol": "1.0.1",
+    "mobilewright": "1.0.1"
   },
   "devDependencies": {
-    "@mobilewright/protocol": "^1.0.0",
+    "@mobilewright/protocol": "^1.0.1",
     "@playwright/test": "1.65.1",
     "@stylistic/eslint-plugin": "^6.0.0",
     "@types/debug": "^4.1.13",
@@ -60,7 +60,7 @@
     "@typescript-eslint/eslint-plugin": "^8.71.2",
     "@typescript-eslint/parser": "^8.71.2",
     "eslint": "^10.13.0",
-    "mobilewright": "^1.0.0",
+    "mobilewright": "^1.0.1",
     "release-it": "21.1.3",
     "typescript": "^5.9.3"
   },
