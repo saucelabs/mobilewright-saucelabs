@@ -9,9 +9,9 @@
     "test:ios": "mobilewright test --project ios"
   },
   "devDependencies": {
-    "@mobilewright/test": "^1.0.1",
+    "@mobilewright/test": "^1.1.0",
     "@playwright/test": "1.65.1",
     "@saucelabs/mobilewright-driver": "^0.1.0",
-    "mobilewright": "^1.0.1"
+    "mobilewright": "^1.1.0"
   }
 }
