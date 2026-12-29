@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { AppInfo, ViewNode } from '@mobilewright/protocol';
 import { NoDeviceAvailableError } from '@mobilewright/protocol';
 import { SauceConnect } from './sauce-connect.js';
-import { SauceLabsDriver, SessionTerminatedError, androidPackage, backoffDelay, connectRetryingGatewayErrors, cleanUpOnSignal, openSessions, parseAndroidDisplaySize, parseAndroidRotation, toSauceDeviceNameQuery, waitForActiveSession, type SauceLabsDriverOptions } from './driver.js';
+import { SauceLabsDriver, SessionTerminatedError, androidPackage, androidShellWord, backoffDelay, connectRetryingGatewayErrors, cleanUpOnSignal, openSessions, parseAndroidDisplaySize, parseAndroidRotation, toSauceDeviceNameQuery, waitForActiveSession, type SauceLabsDriverOptions } from './driver.js';
 import { SauceApiError } from './rest-client.js';
 import type { TouchPoint } from './device-control-socket.js';
 
@@ -69,6 +69,9 @@ function createFakeWda(responses: Record<string, unknown> = {}) {
     listApps: async (): Promise<AppInfo[]> => {
       calls.push({ method: 'listApps', args: [] });
       return (responses['listApps'] as AppInfo[]) ?? [];
+    },
+    launchApp: async (...args: unknown[]) => {
+      calls.push({ method: 'launchApp', args });
     },
     terminateApp: async (bundleId: string) => {
       calls.push({ method: 'terminateApp', args: [bundleId] });
@@ -908,6 +911,54 @@ test.describe('SauceLabsDriver.launchApp()', () => {
   test('on Android, a package without a launcher activity fails clearly', async () => {
     const { driver } = createDriverWithSession({ platform: 'android', restResponses: { executeShellCommand: launcherShell('No activity found') } });
     await expect(driver.launchApp('com.example.missing')).rejects.toThrow('no launcher activity found for "com.example.missing"');
+  });
+});
+
+test.describe('SauceLabsDriver.launchApp() with args and env', () => {
+  const args = { featureX: 'on', url: 'https://x.y/?a=1' };
+
+  test('on iOS, launches through WDA with `-key value` arguments and the environment', async () => {
+    const { driver, wda, restCalls } = createDriverWithSession({ platform: 'ios' });
+    await driver.launchApp('com.example.App', { args, env: { LOG_LEVEL: 'debug' } });
+
+    expect(wda!.calls).toEqual([{
+      method: 'launchApp',
+      args: ['com.example.App', ['-featureX', 'on', '-url', 'https://x.y/?a=1'], { LOG_LEVEL: 'debug' }],
+    }]);
+    expect(restCalls.some((c) => c.method === 'launchApp')).toBe(false);
+  });
+
+  test('on Android, sends args as string extras of am start', async () => {
+    const { driver, restCalls } = createDriverWithSession({ platform: 'android', restResponses: { executeShellCommand: 'Starting: Intent { }' } });
+    await driver.launchApp('com.example.app', { activity: '.Main', args: { featureX: 'on' } });
+
+    expect(restCalls.map((c) => [c.method, c.args[1]])).toEqual([
+      ['executeShellCommand', 'am start -n "`printf \'com.example.app/.Main\'`" --es "`printf \'featureX\'`" "`printf \'on\'`"'],
+    ]);
+  });
+
+  test('on Android, fails when am start reports an error', async () => {
+    const { driver } = createDriverWithSession({
+      platform: 'android',
+      restResponses: { executeShellCommand: 'Starting: Intent { }\nError type 3\nError: Activity class {a.b/a.b.Main} does not exist.\n' },
+    });
+    await expect(driver.launchApp('a.b', { activity: '.Main', args })).rejects.toThrow('Activity class {a.b/a.b.Main} does not exist');
+  });
+
+  test('without values to pass, launches as usual (env is iOS only)', async () => {
+    const android = createDriverWithSession({ platform: 'android' });
+    await android.driver.launchApp('com.example.app', { activity: '.Main', args: {}, env: { LOG_LEVEL: 'debug' } });
+    expect(android.restCalls.map((c) => c.method)).toEqual(['launchApp']);
+
+    const ios = createDriverWithSession({ platform: 'ios' });
+    await ios.driver.launchApp('com.example.App', { args: {}, env: {} });
+    expect(ios.restCalls.map((c) => c.method)).toEqual(['launchApp']);
+  });
+
+  test('androidShellWord keeps shell and non-ASCII characters out of the command', () => {
+    expect(androidShellWord('')).toBe('"`printf \'\'`"');
+    expect(androidShellWord('a b')).toBe('"`printf \'a b\'`"');
+    expect(androidShellWord('$\'`%-é')).toBe('"`printf \'\\044\\047\\140\\045\\055\\303\\251\'`"');
   });
 });
 

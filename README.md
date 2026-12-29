@@ -3,7 +3,7 @@
 Run your [Mobilewright][mobilewright] tests on Sauce Labs real Android and iOS devices. Add the driver to your config;
 your tests don't change.
 
-Requires `mobilewright` 1.4.0, Node.js 22.12 or later, and Android 13 or later on Android devices.
+Requires `mobilewright` 1.5.0, Node.js 22.12 or later, and Android 13 or later on Android devices.
 
 ## Get started
 
@@ -110,6 +110,11 @@ Mobilewright's device pool can wait forever for the other platform.
 
 **Apps.** `installApps` takes an `https://` URL (Sauce Labs downloads it), a file in [App Storage][app-storage]
 (`storage:<id>` or `storage:filename=<name>`), or a local `.apk`, `.ipa` or `.zip` (uploaded once, then reused).
+
+**Launch arguments.** `device.launchApp(id, { args, env })` and `use.appLaunchOptions` work as in Mobilewright: `args` are
+string extras on Android and launch arguments on iOS, and `env` is iOS only. An app that is already running keeps the
+values it was started with, so call `device.terminateApp()` first. On Android this needs the `am start` shell command
+(see [Public and private devices](#public-and-private-devices)).
 
 **Test results.** A retry shows up as `… (retry 1)`. To skip a test without leaving an empty job on Sauce Labs, skip it
 before it starts: `test.skip(({ platform }) => platform === 'ios', 'reason')`. Each test in Playwright's HTML report

@@ -128,6 +128,7 @@ The Access API gives several channels; each command uses the one that works (and
 | Hardware buttons | `input keyevent` | WDA `pressButton` |
 | Keyboard shown / hide | `dumpsys input_method` (`mInputShown`) / `input keyevent` BACK | WDA keyboard element / its Return or Done key |
 | Launch app | REST `launchApp` with the launcher activity (resolved via `cmd package resolve-activity`, cached) | REST `launchApp` |
+| Launch app with `args` / `env` | `am start` with `--es` extras (`env` is ignored) | WDA `apps/launch` |
 | Terminate app | `am force-stop` | WDA `apps/terminate` (after dismissing an open alert) |
 | Install / uninstall | REST `installApp` (polled until `FINISHED`) / `uninstallApp` | Same |
 | Clear app data | `pm clear` | Uninstall + reinstall (below) |
@@ -222,6 +223,12 @@ of the test's 60s `installTimeout`.
 **Android launches need the launcher activity.** The REST `launchApp` rejects a package without an activity,
 despite its spec. `cmd package resolve-activity` finds it; `dumpsys package` is the fallback (it's on the
 public-device [ADB allowlist][adb-allowlist]; `cmd package` isn't).
+
+**Launch arguments don't go through REST.** The REST `launchApp` takes none, so only launches with `args` or `env` use
+`am start` or WDA. Both leave a running app as it is, which is what Mobilewright documents. `executeShellCommand` sends
+commands as Latin-1 and puts a backslash before every `$`, so keys and values travel as octal escapes for the device's
+`printf`. On iOS, launching an app that isn't installed makes WDA stop answering (504s), and WDA's app state doesn't
+tell such an app from a stopped one, so the driver can only say so in the error.
 
 **The device-control socket reconnects.** After an unexpected close it reconnects in the background, 5 times
 from 1s to 16s apart. If those fail, or the server closed it normally, the next touch or key reconnects first (the

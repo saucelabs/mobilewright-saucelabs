@@ -8,7 +8,7 @@ To test this repository's code instead, link or install it as below.
 | Directory | App | Tests |
 |---|---|---|
 | [`sauce-demo-app`](sauce-demo-app) | Sauce Labs' demo app, "My Demo App" ([Android][my-demo-app-android], [iOS][my-demo-app-ios]) | catalog, product details, add to cart, a site on this machine through Sauce Connect |
-| [`mobilewright-demo-app`](mobilewright-demo-app) | [Playground][playground], the app Mobilewright's own e2e tests use | home screen, text fields (`fill`, `clear`), controls, alerts and permission prompts, web view |
+| [`mobilewright-demo-app`](mobilewright-demo-app) | [Playground][playground], the app Mobilewright's own e2e tests use | home screen, text fields (`fill`, `clear`), controls, alerts and permission prompts, launch arguments, web view |
 
 Each project's `installApps` takes its app straight from the GitHub release: Sauce Labs downloads it when it
 installs the app, nothing is downloaded locally.
