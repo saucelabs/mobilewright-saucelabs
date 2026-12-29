@@ -27,7 +27,7 @@ import type {
   ViewNode,
   WebViewBridge,
 } from '@mobilewright/protocol';
-import { NoDeviceAvailableError, osVersionSatisfies } from '@mobilewright/protocol';
+import { NoDeviceAvailableError, osVersionSatisfies, toMobilecliLaunchParams } from '@mobilewright/protocol';
 import { DEFAULT_REGION, GATEWAY_RETRY_DELAYS_MS, RestClient, SauceApiError, sauceJobUrl, type ArtifactToggles, type Region } from './rest-client.js';
 import { currentPlaywrightTest, type CurrentTest } from './playwright-test-info.js';
 import { HostedAppiumWebViews } from './webview.js';
@@ -272,6 +272,15 @@ function isSauceInfrastructurePackage(bundleId: string): boolean {
 export function androidPackage(name: string): string {
   if (!/^[A-Za-z][\w]*(\.[A-Za-z][\w]*)*$/.test(name)) throw new Error(`Not a valid Android package name: "${name}"`);
   return name;
+}
+
+/**
+ * A value as one shell word. The Access API sends commands as Latin-1 and puts a backslash before every `$`, so all
+ * but plain ASCII characters go as octal escapes that `printf` on the device turns back into UTF-8.
+ */
+export function androidShellWord(value: string): string {
+  const escaped = value.replace(/[^A-Za-z0-9_.,:/@=+ ]/gu, (char) => [...Buffer.from(char)].map((byte) => `\\${byte.toString(8).padStart(3, '0')}`).join(''));
+  return `"\`printf '${escaped}'\`"`;
 }
 
 /** `.Settings` in package `com.android.settings` → `com.android.settings.Settings`. */
@@ -1359,14 +1368,30 @@ export class SauceLabsDriver implements MobilewrightDriver {
 
   // ─── Apps ────────────────────────────────────────────────────────────────────
 
-  /** Launches an installed app; on Android with its launcher activity unless `opts.activity` is given. */
+  /**
+   * Launches an installed app; on Android with its launcher activity unless `opts.activity` is given. The Access API
+   * takes no launch arguments, so an app with `args` or `env` starts through `am start` or WDA. An app already running
+   * comes to the front with the values it was started with.
+   */
   async launchApp(bundleId: string, opts?: LaunchOptions): Promise<void> {
-    const { sauceSessionId, platform } = this.requireSession();
+    const session = this.requireSession();
+    const { sauceSessionId, platform } = session;
     const rest = this.makeRest();
+    const { args, env } = toMobilecliLaunchParams(platform, opts); // rejects invalid keys and values
     if (platform === 'android') {
       // The API requires an activity on Android.
       const activityName = opts?.activity ?? await this.launcherActivity(bundleId);
-      await rest.launchApp(sauceSessionId, { packageName: bundleId, activityName });
+      if (!args) {
+        await rest.launchApp(sauceSessionId, { packageName: bundleId, activityName });
+        return;
+      }
+      const extras = Object.entries(opts?.args ?? {}).map(([key, value]) => ` --es ${androidShellWord(key)} ${androidShellWord(value)}`);
+      const component = androidShellWord(`${androidPackage(bundleId)}/${activityName}`);
+      const output = await rest.executeShellCommand(sauceSessionId, `am start -n ${component}${extras.join('')}`);
+      // `am start` reports a failure only in its output.
+      if (/^Error/m.test(output)) throw new Error(`launchApp: "${bundleId}" didn't start: ${output.trim()}`);
+    } else if (args || env) {
+      await this.requireWda(session).launchApp(bundleId, args, env);
     } else {
       await rest.launchApp(sauceSessionId, { bundleId });
     }

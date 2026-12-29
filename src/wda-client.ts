@@ -251,6 +251,16 @@ export class WdaClient {
     }
   }
 
+  /** Launches an app with arguments and environment variables; one already running only comes to the front. */
+  async launchApp(bundleId: string, args: string[] = [], env: Record<string, string> = {}): Promise<void> {
+    try {
+      await this.call('POST', '/wda/apps/launch', { bundleId, arguments: args, environment: env });
+    } catch (err) {
+      // WDA stops answering when the app isn't installed.
+      throw new Error(`launchApp: "${bundleId}" didn't start (is it installed?): ${(err as Error).message}`, { cause: err });
+    }
+  }
+
   async terminateApp(bundleId: string): Promise<void> {
     await this.call('POST', '/wda/apps/terminate', { bundleId });
   }

@@ -9,7 +9,7 @@ import { sauceLabsDriver, type Region } from '@saucelabs/mobilewright-driver';
  * installApps takes the apps straight from their GitHub release; override with PLAYGROUND_APK / PLAYGROUND_IPA
  * (a URL, a local path or a storage: ref).
  */
-const VERSION = 'v1.0.7';
+const VERSION = 'v1.0.10';
 const APK = process.env['PLAYGROUND_APK']
   ?? `https://github.com/mobile-next/playground/releases/download/${VERSION}/Playground-${VERSION.slice(1)}.apk`;
 const IPA = process.env['PLAYGROUND_IPA']
