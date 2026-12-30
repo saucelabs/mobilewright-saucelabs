@@ -11,7 +11,7 @@
   "devDependencies": {
     "@mobilewright/test": "^1.6.0",
     "@playwright/test": "1.65.1",
-    "@saucelabs/mobilewright-driver": "^1.4.0",
+    "@saucelabs/mobilewright-driver": "^1.5.0",
     "mobilewright": "^1.6.0"
   }
 }
